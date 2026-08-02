@@ -1,0 +1,11 @@
+node_modules
+dist
+*.tsbuildinfo
+.DS_Store
+.github/
+完成カード/
+*.png
+*.PNG
+*.jpg
+*.jpeg
+*.pdf
