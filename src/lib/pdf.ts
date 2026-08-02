@@ -102,8 +102,6 @@ const drawCardContent = async (
   side: CardSide,
   image: CardImage | null,
   template: TemplateDefinition,
-  printOffsetXMm: number,
-  printOffsetYMm: number,
   ctx: CanvasRenderingContext2D,
   cardX: number,
   cardY: number,
@@ -128,8 +126,8 @@ const drawCardContent = async (
       (fitMode === 'stretch' ? cardH : loaded.naturalHeight * fitScale) * image.zoom;
     const translateX = (image.offsetX / 100) * cardW;
     const translateY = (image.offsetY / 100) * cardH;
-    const centerX = cardX + cardW / 2 + translateX + printOffsetXMm * PX_PER_MM;
-    const centerY = cardY + cardH / 2 + translateY + printOffsetYMm * PX_PER_MM;
+    const centerX = cardX + cardW / 2 + translateX;
+    const centerY = cardY + cardH / 2 + translateY;
 
     // 角丸クリップで描画
     ctx.save();
@@ -193,8 +191,12 @@ const renderSheetToCanvas = async (
   // 裏面は左右のカード割り当てを反転させて物理的に重なるよう補正する
   const imageOrder = isBackSide && layout === 'double' ? [1, 0] : [0, 1];
 
+  const offsetX = printOffsetXMm * PX_PER_MM;
+  const offsetY = printOffsetYMm * PX_PER_MM;
+
   for (let index = 0; index < cards.length; index += 1) {
-    const cardX = cards[index];
+    const cardX = cards[index] + offsetX;
+    const cardY = baseCardY + offsetY;
     const imageIndex = imageOrder[index];
     const cardImage =
       layout === 'double'
@@ -204,11 +206,9 @@ const renderSheetToCanvas = async (
       side,
       cardImage,
       template,
-      printOffsetXMm,
-      printOffsetYMm,
       ctx,
       cardX,
-      baseCardY,
+      cardY,
       cardW,
       cardH
     );

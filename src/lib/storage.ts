@@ -2,6 +2,26 @@ import type { CardProject } from '../types';
 
 const STORAGE_KEY = 'card-atelier-projects-v1';
 const DRAFT_KEY = 'card-atelier-draft-v1';
+const GALLERY_KEY = 'card-atelier-gallery-v1';
+
+export type GalleryAsset = { id: string; name: string; src: string };
+
+export const loadGallery = (): GalleryAsset[] => {
+  try {
+    const raw = localStorage.getItem(GALLERY_KEY);
+    return raw ? (JSON.parse(raw) as GalleryAsset[]) : [];
+  } catch {
+    return [];
+  }
+};
+
+export const persistGallery = (assets: GalleryAsset[]) => {
+  try {
+    localStorage.setItem(GALLERY_KEY, JSON.stringify(assets));
+  } catch {
+    // quota exceeded — ignore
+  }
+};
 
 export type SavedProjectRecord = {
   id: string;

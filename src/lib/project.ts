@@ -1,4 +1,3 @@
-import { backSampleAsset, frontSampleAssets } from '../data/sampleAssets';
 import { defaultTemplate } from '../data/templates';
 import type { CardImage, CardProject, TextElement } from '../types';
 
@@ -34,16 +33,14 @@ export const createProject = (): CardProject => {
     name: 'New Card Project',
     templateId: defaultTemplate.id,
     frontSide: {
-      image: createCardImage(frontSampleAssets[0].src),
-      images: [createCardImage(frontSampleAssets[0].src), createCardImage(frontSampleAssets[1].src)],
+      images: [null, null],
       elements: [],
       showBleed: true,
       showSafeArea: true,
       showCropMarks: true,
     },
     backSide: {
-      image: createCardImage(backSampleAsset.src),
-      images: [createCardImage(backSampleAsset.src), null],
+      images: [null, null],
       elements: [],
       showBleed: true,
       showSafeArea: true,

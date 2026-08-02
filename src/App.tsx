@@ -10,20 +10,27 @@ import {
 } from 'react';
 import './styles.css';
 import { defaultTemplate, templates } from './data/templates';
-import { backSampleAsset, frontSampleAssets } from './data/sampleAssets';
 import type { CardElement, CardImage, CardProject, SideName } from './types';
 import { exportCardPdf, type PrintLayout } from './lib/pdf';
 import {
   deleteSavedProject,
   loadDraftProject,
+  loadGallery,
   loadSavedProjects,
   persistDraftProject,
+  persistGallery,
   upsertSavedProject,
+  type GalleryAsset,
   type SavedProjectRecord,
 } from './lib/storage';
 import { createCardImage, createProject, createTextElement } from './lib/project';
 
-const loadInitialProject = (): CardProject => loadDraftProject() ?? createProject();
+const loadInitialProject = (): CardProject => {
+  const draft = loadDraftProject();
+  if (draft) return draft;
+  const records = loadSavedProjects();
+  return records[0]?.project ?? createProject();
+};
 type CanvasMode = 'single' | 'dual';
 
 function App() {
@@ -43,7 +50,7 @@ function App() {
   const [redoStack, setRedoStack] = useState<CardProject[]>([]);
   const [dragOverSlot, setDragOverSlot] = useState<{ side: SideName; slot: 0 | 1 } | null>(null);
   const [showHelp, setShowHelp] = useState(false);
-  const [uploadedAssets, setUploadedAssets] = useState<{ id: string; name: string; src: string }[]>([]);
+  const [uploadedAssets, setUploadedAssets] = useState<GalleryAsset[]>(() => loadGallery());
   const dragStateRef = useRef<{
     kind: 'image' | 'text';
     pointerId: number;
@@ -148,18 +155,20 @@ function App() {
   useEffect(() => {
     const records = loadSavedProjects();
     setSavedProjects(records);
-    const mostRecent = records[0]?.project;
-    if (mostRecent) {
-      setProject(mostRecent);
-      setUndoStack([]);
-      setRedoStack([]);
-      setStatusMessage(`保存済みプロジェクト「${mostRecent.name}」を読み込みました`);
+    // 下書きがない場合のみ保存済みリストの先頭を読み込んだことを通知
+    // (実際の読み込みは loadInitialProject で済んでいる)
+    if (!loadDraftProject() && records[0]) {
+      setStatusMessage(`保存済みプロジェクト「${records[0].name}」を読み込みました`);
     }
   }, []);
 
   useEffect(() => {
     persistDraftProject(project);
   }, [project]);
+
+  useEffect(() => {
+    persistGallery(uploadedAssets);
+  }, [uploadedAssets]);
 
   useEffect(() => {
     const handleKeyboard = (event: KeyboardEvent) => {
@@ -213,11 +222,15 @@ function App() {
   };
 
   const handleImageUpload = (file: File) => {
-    const src = URL.createObjectURL(file);
     const id = crypto.randomUUID();
     const name = file.name.replace(/\.[^.]+$/, '');
-    setUploadedAssets((prev) => [...prev, { id, name, src }]);
-    setStatusMessage(`「${name}」をギャラリーに追加しました`);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const src = e.target?.result as string;
+      setUploadedAssets((prev) => [...prev, { id, name, src }]);
+      setStatusMessage(`「${name}」をギャラリーに追加しました`);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSampleDragStart = (src: string, event: ReactDragEvent<HTMLElement>) => {
@@ -420,7 +433,7 @@ function App() {
     resizeObserver.observe(viewport);
 
     return () => resizeObserver.disconnect();
-  }, []);
+  }, [canvasMode, activeCardSlot, activeSide]);
 
   useEffect(() => {
     const handlePointerMove = (event: PointerEvent) => {
@@ -728,9 +741,9 @@ function App() {
                 <h3>印刷補正</h3>
                 <dl className="help-dl">
                   <dt>Xオフセット（横方向）</dt>
-                  <dd>両面印刷でズレが出る場合に左右にずらして補正する（−5〜+5mm）</dd>
+                  <dd>両面印刷でズレが出る場合に左右にずらして補正する（−10〜+10mm）</dd>
                   <dt>Yオフセット（縦方向）</dt>
-                  <dd>同様に上下のズレを補正する（−5〜+5mm）</dd>
+                  <dd>同様に上下のズレを補正する（−10〜+10mm）</dd>
                 </dl>
 
                 <h3>プロジェクト</h3>
